@@ -3,3 +3,11 @@ name = "moto-zapchast"
 version = "1.0.0"
 description = "Мото Запчаст Омбор"
 dependencies = ["flet", "requests"]
+
+[tool.flet]
+org = "com.moto.zapchast"
+product = "Мото Запчаст"
+
+[tool.flet.app]
+path = "."
+assets = "assets"
