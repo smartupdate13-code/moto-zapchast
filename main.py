@@ -30,7 +30,7 @@ TXT = {
 def main(page: ft.Page):
     st = {"l": "uz", "p": [], "pin": "1234", "apin": "0000", "unlocked": False, "admin": False, "tab": 2, "sel": None, "ed": None}
     t = lambda i: TXT[st["l"]][i]
-    page.title = "Мото Запчаст"
+    page.title = "Магазин"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.bgcolor = ft.Colors.GREY_100
     page.window_width, page.window_height = 430, 780
@@ -358,7 +358,7 @@ def main(page: ft.Page):
 
     l_btn.on_click = sw
     hdr = ft.Container(padding=12, bgcolor=ft.Colors.BLUE_900, border_radius=12, content=ft.Row([
-        ft.Row([ft.Icon(ft.Icons.TWO_WHEELER, color="white", size=24), ft.Text("Мото Запчаст", color="white", size=18, weight="bold")]),
+        ft.Row([ft.Icon(ft.Icons.TWO_WHEELER, color="white", size=24), ft.Text("Магазин", color="white", size=18, weight="bold")]),
         ft.Row([ft.IconButton(ft.Icons.KEY, icon_color="white", on_click=open_pin), l_btn], spacing=4)
     ], alignment="spaceBetween"))
 
