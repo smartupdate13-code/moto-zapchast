@@ -6,16 +6,16 @@ KEY = "sb_publishable_r4uxE6CWfr4rX_JkIzoHGA_ipj44Dq6"
 HDR = {"apikey": KEY, "Authorization": f"Bearer {KEY}", "Content-Type": "application/json"}
 
 TXT = {
-    "uz": ["Юкланмоқда...", "✅ Уланди", "Омбор бўш", "Қидириш...", "Омбор", "Кирим", "Чиқариш", "Харид", "Тарих",
-           "Товар номи", "Нархи", "Миқдори", "Омборга қўшиш", "Товарни танланг", "Сабаби", "Ҳисобдан чиқариш",
+    "uz": ["Юкланмоқда...", "✅ Уланди", "Омбор бўш", "Қидириш...", "Омбор", "Кирим", "Сотув / Чиқим", "Харид", "Тарих",
+           "Товар номи", "Нархи", "Миқдори", "Омборга қўшиш", "Товарни танланг", "Сабаби (Брак / Ишлатилди)", "Ҳисобдан чиқариш",
            "Харид номи", "Изоҳ / Сони", "Рўйхатга қўшиш", "⚠️ Сотиб олиш керак (<= 2):", "✅ Олинган (кутилмоқда):",
-           "📝 Қўшимча харидлар:", "та", "⚠️ Номи ва миқдорни ёзинг!", "✅ Қўшилди!", "⚠️ Танланг!",
-           "⚠️ Кам қолди -> Харидга тушди!", "✅ Чиқарилди!", "❌ Товар кам!", "✅ Олинди!", "Қайтарилди!"],
-    "ru": ["Загрузка...", "✅ Подключено", "Склад пуст", "Поиск...", "Склад", "Приход", "Списание", "Закуп", "История",
-           "Название товара", "Цена", "Количество", "Добавить", "Выберите товар", "Причина", "Списать товар",
+           "📝 Қўшимча харидлар:", "та", "⚠️ Номи ва миқдорни ёзинг!", "✅ Қўшилди!", "⚠️ Товар ва миқдорни танланг!",
+           "⚠️ Кам қолди -> Харидга тушди!", "✅ Бажарилди!", "❌ Товар кам!", "✅ Олинди!", "Қайтарилди!", "Сотилди"],
+    "ru": ["Загрузка...", "✅ Подключено", "Склад пуст", "Поиск...", "Склад", "Приход", "Продажа / Спис.", "Закуп", "История",
+           "Название товара", "Цена", "Количество", "Добавить", "Выберите товар", "Причина (Брак / Расход)", "Списать товар",
            "Что купить", "Примечание", "В список", "⚠️ Нужно купить (<= 2):", "✅ Куплено (ожидает):",
-           "📝 Доп. покупки:", "шт", "⚠️ Введите название и кол-во!", "✅ Добавлено!", "⚠️ Выберите!",
-           "⚠️ Мало -> в Закуп!", "✅ Списано!", "❌ Недостаточно!", "✅ Куплено!", "Возвращено!"]
+           "📝 Доп. покупки:", "шт", "⚠️ Введите название и кол-во!", "✅ Добавлено!", "⚠️ Выберите товар и кол-во!",
+           "⚠️ Мало -> в Закуп!", "✅ Выполнено!", "❌ Недостаточно!", "✅ Куплено!", "Возвращено!", "Продано"]
 }
 
 def main(page: ft.Page):
@@ -111,10 +111,10 @@ def main(page: ft.Page):
             if rh.status_code == 200:
                 h_col.controls.clear()
                 for h in rh.json():
-                    w = h["action_type"] in ("Ҳисобдан чиқариш", "Списание")
+                    is_in = h["action_type"] in ("Кирим", "Приход")
                     h_col.controls.append(ft.Container(padding=10, bgcolor="white", border_radius=10, content=ft.Row([
-                        ft.Column([ft.Text(h["product_name"], weight="bold"), ft.Text(h["reason"] or "", size=12, color="grey")], spacing=2),
-                        ft.Text(f"{'-' if w else '+'}{h['amount']}", color="red" if w else "green", weight="bold")
+                        ft.Column([ft.Text(h["product_name"], weight="bold"), ft.Text(f"{h['action_type']} • {h['reason'] or ''}", size=12, color="grey")], spacing=2),
+                        ft.Text(f"{'+' if is_in else '-'}{h['amount']}", color="green" if is_in else "red", weight="bold")
                     ], alignment="spaceBetween")))
             msg(f"{t(1)} ({len(st['p'])})")
         except Exception as e:
@@ -134,15 +134,17 @@ def main(page: ft.Page):
         msg(t(24))
         load()
 
-    def w_off(e):
+    def process_out(is_sale):
         if not w_dr.value or not w_am.value:
             return msg(t(25), "orange")
-        nm, am, rs = w_dr.value, float(w_am.value), w_rs.value or "-"
+        nm, am = w_dr.value, float(w_am.value)
+        act = t(31) if is_sale else t(15)
+        rs = w_rs.value or (t(31) if is_sale else "-")
         chk = requests.get(f"{URL}/rest/v1/products?name=eq.{nm}", headers=HDR).json()
         if isinstance(chk, list) and chk and float(chk[0]["stock"]) >= am:
             ns = float(chk[0]["stock"]) - am
             requests.patch(f"{URL}/rest/v1/products?name=eq.{nm}", json={"stock": ns}, headers=HDR)
-            requests.post(f"{URL}/rest/v1/history", json={"product_name": nm, "action_type": t(6), "amount": am, "reason": rs}, headers=HDR)
+            requests.post(f"{URL}/rest/v1/history", json={"product_name": nm, "action_type": act, "amount": am, "reason": rs}, headers=HDR)
             w_am.value = w_rs.value = ""
             msg(t(26) if ns <= 2 else t(27), "orange" if ns <= 2 else "green")
             load()
@@ -158,9 +160,10 @@ def main(page: ft.Page):
 
     lbls = [ft.Text(size=20, weight="bold") for _ in range(5)]
     b1 = ft.Button(on_click=add_p, width=400, height=46, bgcolor=ft.Colors.BLUE_700, color="white")
-    b2 = ft.Button(on_click=w_off, width=400, height=46, bgcolor=ft.Colors.RED_600, color="white")
+    b_sale = ft.Button(on_click=lambda _: process_out(True), expand=True, height=48, bgcolor=ft.Colors.GREEN_700, color="white")
+    b2 = ft.Button(on_click=lambda _: process_out(False), expand=True, height=48, bgcolor=ft.Colors.RED_600, color="white")
     b3 = ft.Button(on_click=add_b, width=400, height=44, bgcolor=ft.Colors.TEAL_600, color="white")
-    navs = [ft.NavigationBarDestination(icon=ic) for ic in (ft.Icons.INVENTORY_2, ft.Icons.ADD_CIRCLE, ft.Icons.REMOVE_CIRCLE, ft.Icons.SHOPPING_CART, ft.Icons.HISTORY)]
+    navs = [ft.NavigationBarDestination(icon=ic) for ic in (ft.Icons.INVENTORY_2, ft.Icons.ADD_CIRCLE, ft.Icons.POINT_OF_SALE, ft.Icons.SHOPPING_CART, ft.Icons.HISTORY)]
     l_btn = ft.Button(height=34, bgcolor="white", color=ft.Colors.BLUE_900)
 
     def apply():
@@ -170,7 +173,7 @@ def main(page: ft.Page):
         bn_in.label, bt_in.label = t(16), t(17)
         for i in range(5):
             lbls[i].value = navs[i].label = t(i + 4)
-        b1.content, b2.content, b3.content = ft.Text(t(12)), ft.Text(t(15)), ft.Text(t(18))
+        b1.content, b_sale.content, b2.content, b3.content = ft.Text(t(12)), ft.Text(t(31), weight="bold"), ft.Text(t(15)), ft.Text(t(18))
         l_btn.content = ft.Text("🇺🇿 ЎЗБ" if st["l"] == "uz" else "🇷🇺 РУС", weight="bold", size=12)
 
     def sw(e):
@@ -186,7 +189,7 @@ def main(page: ft.Page):
 
     t1 = ft.Column([ft.Row([lbls[0], ft.IconButton(ft.Icons.REFRESH, on_click=lambda _: load())], alignment="spaceBetween"), s_in, p_col], expand=True)
     t2 = ft.Column([lbls[1], n_in, pr_in, st_in, b1], spacing=12)
-    t3 = ft.Column([lbls[2], w_dr, w_am, w_rs, b2], spacing=12)
+    t3 = ft.Column([lbls[2], w_dr, w_am, w_rs, ft.Row([b_sale, b2], spacing=10)], spacing=12)
     t4 = ft.Column([lbls[3], ft.Row([bn_in, bt_in]), b3, b_col], expand=True)
     t5 = ft.Column([lbls[4], h_col], expand=True)
     body = ft.Container(content=t1, expand=True)
