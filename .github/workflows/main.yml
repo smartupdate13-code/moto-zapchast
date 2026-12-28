@@ -13,8 +13,8 @@ jobs:
           channel: "stable"
       - name: Install Flet and build APK
         run: |
-          pip install flet flet-cli requests
-          flet build apk --product "Мото Запчаст" --org "com.moto.zapchast"
+          pip install flet flet-cli requests pillow
+          flet build apk --product "Мото Запчаст" --org "com.moto.zapchast" --assets assets
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
