@@ -14,7 +14,7 @@ jobs:
       - name: Install Flet and build APK
         run: |
           pip install flet flet-cli requests pillow
-          flet build apk --product "Мото Запчаст" --org "com.moto.zapchast" --assets assets
+          flet build apk --product "Мото Запчаст" --org "com.moto.zapchast"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
