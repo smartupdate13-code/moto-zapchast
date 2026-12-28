@@ -5,15 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build APK
-        uses: flet-dev/flet-build-action@v1
+      - uses: actions/setup-python@v5
         with:
-          target: apk
-          product-name: "Мото Запчаст"
-          org-name: "com.moto.zapchast"
-          bundled-python-version: "3.14"
+          python-version: "3.12"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+      - name: Install Flet and build APK
+        run: |
+          pip install flet flet-cli requests
+          flet build apk --product "Мото Запчаст" --org "com.moto.zapchast"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: moto-zapchast-apk
-          path: ${{ steps.build.outputs.archive-path }}
+          path: build/apk/*.apk
