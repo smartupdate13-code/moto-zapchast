@@ -1,5 +1,5 @@
 [project]
 name = "moto-zapchast"
 version = "1.0.0"
-description = "Мото Запчаст Омбор"
+description = "Магазин Омбор"
 dependencies = ["flet", "requests"]
