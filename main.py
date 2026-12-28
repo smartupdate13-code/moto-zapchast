@@ -35,15 +35,15 @@ def main(page: ft.Page):
     h_col = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
     b_col = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
 
-    s_in = ft.TextField(prefix_icon=ft.Icons.SEARCH, border_radius=12, bgcolor="white", height=45, on_change=lambda _: draw_p())
-    n_in = ft.TextField(border_radius=12, bgcolor="white")
-    pr_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, border_radius=12, bgcolor="white")
-    st_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, border_radius=12, bgcolor="white")
-    w_dr = ft.Dropdown(border_radius=12, bgcolor="white")
-    w_am = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, border_radius=12, bgcolor="white")
-    w_rs = ft.TextField(border_radius=12, bgcolor="white")
-    bn_in = ft.TextField(expand=True, border_radius=12, bgcolor="white")
-    bt_in = ft.TextField(width=110, border_radius=12, bgcolor="white")
+    s_in = ft.TextField(prefix_icon=ft.Icons.SEARCH, bgcolor="white", height=45, on_change=lambda _: draw_p())
+    n_in = ft.TextField(bgcolor="white")
+    pr_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    st_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    w_dr = ft.Dropdown(bgcolor="white")
+    w_am = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    w_rs = ft.TextField(bgcolor="white")
+    bn_in = ft.TextField(expand=True, bgcolor="white")
+    bt_in = ft.TextField(width=110, bgcolor="white")
 
     def set_bgt(pid, val):
         requests.patch(f"{URL}/rest/v1/products?id=eq.{pid}", json={"is_bought": val}, headers=HDR)
@@ -66,7 +66,7 @@ def main(page: ft.Page):
             cl = ft.Colors.RED_700 if low else (ft.Colors.GREEN_700 if p.get("is_bought") else ft.Colors.BLUE_800)
             p_col.controls.append(ft.Container(padding=12, bgcolor="white", border_radius=12, content=ft.Row([
                 ft.Column([ft.Text(p["name"], size=16, weight="bold"), ft.Text(f"{t(10)}: {float(p['price']):,.0f}", size=12, color="grey")], spacing=2),
-                ft.Container(padding=ft.padding.symmetric(horizontal=10, vertical=5), bgcolor=bg, border_radius=8, content=ft.Text(f"{p['stock']} {t(22)}", weight="bold", color=cl))
+                ft.Container(padding=8, bgcolor=bg, border_radius=8, content=ft.Text(f"{p['stock']} {t(22)}", weight="bold", color=cl))
             ], alignment="spaceBetween")))
         page.update()
 
