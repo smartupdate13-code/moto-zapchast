@@ -15,7 +15,7 @@ TXT = {
            "Мавжуд товарни танланг", "🗑️ Ўчирилди!", "Иловага кириш коди", "Кириш", "❌ Код нотўғри!",
            "Паролларни ўзгартириш", "Сақлаш", "✅ Пароллар сақланди!", "🔒 Омбор ҳимояланган", "Омбор кодини киритинг",
            "Очиш", "1-код: Кириш", "2-код: Омбор", "Танланди: ", "Товарни таҳрирлаш", "✅ Янгиланди!",
-           "Қарздор исми", "Қарз суммаси", "Нима олди / Изоҳ", "Қарзга қўшиш", "Жами қарз: "],
+           "Қарздор исми", "Қарз суммаси", "Нима олди / Изоҳ", "Қарзга қўшиш", "Жами: "],
     "ru": ["Загрузка...", "✅ Подключено", "Склад пуст", "Поиск...", "Склад", "Приход", "Продажа / Спис.", "Закуп", "Должники", "История",
            "Название товара", "Цена", "Количество", "Добавить", "Выберите товар из списка", "Причина (Брак / Расход)", "Списать товар",
            "Что купить", "Примечание", "В список", "⚠️ Нужно купить (<= 2):", "✅ Куплено (ожидает):",
@@ -24,7 +24,7 @@ TXT = {
            "Выберите существующий товар", "🗑️ Удалено!", "Код входа в приложение", "Войти", "❌ Неверный код!",
            "Изменить пароли", "Сохранить", "✅ Пароли сохранены!", "🔒 Склад защищен", "Введите код Склада",
            "Открыть", "1-код: Вход", "2-код: Склад", "Выбрано: ", "Изменить товар", "✅ Обновлено!",
-           "Имя должника", "Сумма долга", "Что взял / Прим.", "Добавить долг", "Общий долг: "]
+           "Имя должника", "Сумма долга", "Что взял / Прим.", "Добавить долг", "Итого: "]
 }
 
 def main(page: ft.Page):
@@ -49,7 +49,8 @@ def main(page: ft.Page):
     s_in = ft.TextField(prefix_icon=ft.Icons.SEARCH, bgcolor="white", height=45, on_change=lambda _: draw_p())
     in_dr = ft.Dropdown(bgcolor="white")
     n_in = ft.TextField(bgcolor="white")
-    pr_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    pr_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white", expand=True)
+    pr_cur = ft.Dropdown(value="сом", width=95, bgcolor="white", options=[ft.dropdown.Option("сом"), ft.dropdown.Option("$")])
     st_in = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
     ws_in = ft.TextField(prefix_icon=ft.Icons.SEARCH, bgcolor="white", height=45, on_change=lambda _: draw_s())
     sel_lbl = ft.Text(t(14), size=14, weight="bold", color=ft.Colors.BLUE_900)
@@ -58,21 +59,24 @@ def main(page: ft.Page):
     bn_in = ft.TextField(expand=True, bgcolor="white")
     bt_in = ft.TextField(width=110, bgcolor="white")
 
-    dn_in = ft.TextField(expand=True, bgcolor="white")
-    da_in = ft.TextField(width=120, keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    dn_in = ft.TextField(bgcolor="white")
+    da_in = ft.TextField(expand=True, keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    d_cur = ft.Dropdown(value="сом", width=95, bgcolor="white", options=[ft.dropdown.Option("сом"), ft.dropdown.Option("$")])
     dnt_in = ft.TextField(bgcolor="white")
-    tot_debt = ft.Text("", size=14, weight="bold", color=ft.Colors.RED_800)
+    tot_debt = ft.Text("", size=13, weight="bold", color=ft.Colors.RED_800)
 
     ed_n = ft.TextField(bgcolor="white")
-    ed_p = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
+    ed_p = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white", expand=True)
+    ed_c = ft.Dropdown(value="сом", width=90, bgcolor="white", options=[ft.dropdown.Option("сом"), ft.dropdown.Option("$")])
     ed_s = ft.TextField(keyboard_type=ft.KeyboardType.NUMBER, bgcolor="white")
-    edit_dlg = ft.AlertDialog(title=ft.Text(t(47)), content=ft.Column([ed_n, ed_p, ed_s], tight=True, spacing=8), actions=[ft.Button(t(39), on_click=lambda e: save_edit())])
+    edit_dlg = ft.AlertDialog(title=ft.Text(t(47)), content=ft.Column([ed_n, ft.Row([ed_p, ed_c], spacing=6), ed_s], tight=True, spacing=8), actions=[ft.Button(t(39), on_click=lambda e: save_edit())])
 
     def open_edit(p):
         st["ed"] = p["id"]
         edit_dlg.title = ft.Text(t(47))
         ed_n.label, ed_p.label, ed_s.label = t(10), t(11), t(12)
         ed_n.value, ed_p.value, ed_s.value = str(p["name"]), str(p["price"]), str(p["stock"])
+        ed_c.value = p.get("currency") or "сом"
         edit_dlg.actions[0].content = ft.Text(t(39))
         edit_dlg.open = True
         page.update()
@@ -81,7 +85,7 @@ def main(page: ft.Page):
         if not st["ed"] or not ed_n.value:
             return
         ns = float(ed_s.value or 0)
-        upd = {"name": ed_n.value.strip(), "price": float(ed_p.value or 0), "stock": ns}
+        upd = {"name": ed_n.value.strip(), "price": float(ed_p.value or 0), "currency": ed_c.value or "сом", "stock": ns}
         if ns > 2:
             upd["is_bought"] = False
         requests.patch(f"{URL}/rest/v1/products?id=eq.{st['ed']}", json=upd, headers=HDR)
@@ -130,8 +134,9 @@ def main(page: ft.Page):
             s_col.controls.append(ft.Text(t(2), color="grey"))
         for p in items:
             ok = st["sel"] == p["id"]
+            cur = p.get("currency") or "сом"
             s_col.controls.append(ft.Container(padding=10, bgcolor=ft.Colors.BLUE_100 if ok else "white", border_radius=10, border=ft.Border.all(2, ft.Colors.BLUE_700) if ok else None, on_click=lambda e, x=p: pick_s(x), content=ft.Row([
-                ft.Column([ft.Text(p["name"], size=15, weight="bold"), ft.Text(f"{t(11)}: {float(p['price']):,.0f}", size=12, color="grey")], spacing=1, expand=True),
+                ft.Column([ft.Text(p["name"], size=15, weight="bold"), ft.Text(f"{t(11)}: {float(p['price']):,.2f} {cur}" if cur == "$" else f"{t(11)}: {float(p['price']):,.0f} {cur}", size=12, color="grey")], spacing=1, expand=True),
                 ft.Text(f"{p['stock']} {t(23)}", weight="bold", color=ft.Colors.RED_700 if float(p["stock"]) <= 2 else ft.Colors.BLUE_800)
             ], alignment="spaceBetween")))
         page.update()
@@ -144,10 +149,11 @@ def main(page: ft.Page):
             p_col.controls.append(ft.Text(t(2), color="grey"))
         for p in items:
             low = float(p["stock"]) <= 2 and not p.get("is_bought")
+            cur = p.get("currency") or "сом"
             bg = ft.Colors.RED_50 if low else (ft.Colors.GREEN_50 if p.get("is_bought") else ft.Colors.BLUE_50)
             cl = ft.Colors.RED_700 if low else (ft.Colors.GREEN_700 if p.get("is_bought") else ft.Colors.BLUE_800)
             p_col.controls.append(ft.Container(padding=10, bgcolor="white", border_radius=12, content=ft.Row([
-                ft.Column([ft.Text(p["name"], size=15, weight="bold"), ft.Text(f"{t(11)}: {float(p['price']):,.0f}", size=12, color="grey")], spacing=2, expand=True),
+                ft.Column([ft.Text(p["name"], size=15, weight="bold"), ft.Text(f"{t(11)}: {float(p['price']):,.2f} {cur}" if cur == "$" else f"{t(11)}: {float(p['price']):,.0f} {cur}", size=12, color="grey")], spacing=2, expand=True),
                 ft.Row([
                     ft.Container(padding=7, bgcolor=bg, border_radius=8, content=ft.Text(f"{p['stock']} {t(23)}", weight="bold", color=cl, size=13)),
                     ft.IconButton(ft.Icons.EDIT_OUTLINED, icon_color=ft.Colors.BLUE_700, on_click=lambda e, x=p: open_edit(x)),
@@ -181,18 +187,22 @@ def main(page: ft.Page):
             rd = requests.get(f"{URL}/rest/v1/debtors?select=*&order=id.desc", headers=HDR, timeout=10)
             if rd.status_code == 200:
                 d_col.controls.clear()
-                total_sum = 0
+                sum_som, sum_usd = 0, 0
                 for d in rd.json():
                     amt = float(d.get("amount") or 0)
-                    total_sum += amt
+                    cur = d.get("currency") or "сом"
+                    if cur == "$":
+                        sum_usd += amt
+                    else:
+                        sum_som += amt
                     d_col.controls.append(ft.Container(padding=12, bgcolor="white", border_radius=12, content=ft.Row([
                         ft.Column([
                             ft.Text(d["name"], size=16, weight="bold"),
-                            ft.Text(f"{amt:,.0f} • {d.get('note') or ''}", size=13, color=ft.Colors.RED_700, weight="w500")
+                            ft.Text(f"{amt:,.2f} {cur} • {d.get('note') or ''}" if cur == "$" else f"{amt:,.0f} {cur} • {d.get('note') or ''}", size=13, color=ft.Colors.RED_700, weight="w500")
                         ], spacing=2, expand=True),
                         ft.IconButton(ft.Icons.DELETE_OUTLINE, icon_color="red", on_click=lambda e, i=d["id"]: del_debt(i))
                     ], alignment="spaceBetween")))
-                tot_debt.value = f"{t(53)}{total_sum:,.0f}"
+                tot_debt.value = f"{t(53)}{sum_som:,.0f} сом | {sum_usd:,.2f} $"
 
             rh = requests.get(f"{URL}/rest/v1/history?select=*&order=id.desc&limit=25", headers=HDR, timeout=10)
             if rh.status_code == 200:
@@ -207,7 +217,7 @@ def main(page: ft.Page):
     def add_p(e):
         if not st_in.value or (not in_dr.value and not n_in.value):
             return msg(t(24), "orange")
-        am, pr = float(st_in.value), float(pr_in.value or 0)
+        am, pr, cur = float(st_in.value), float(pr_in.value or 0), pr_cur.value or "сом"
         if in_dr.value:
             pid = int(in_dr.value)
             prod = next(x for x in st["p"] if x["id"] == pid)
@@ -215,6 +225,7 @@ def main(page: ft.Page):
             upd = {"stock": float(prod["stock"]) + am, "is_bought": False}
             if pr > 0:
                 upd["price"] = pr
+                upd["currency"] = cur
             requests.patch(f"{URL}/rest/v1/products?id=eq.{pid}", json=upd, headers=HDR)
         else:
             nm = n_in.value.strip()
@@ -222,7 +233,7 @@ def main(page: ft.Page):
             if isinstance(chk, list) and chk:
                 requests.patch(f"{URL}/rest/v1/products?id=eq.{chk[0]['id']}", json={"stock": float(chk[0]["stock"]) + am, "is_bought": False}, headers=HDR)
             else:
-                requests.post(f"{URL}/rest/v1/products", json={"name": nm, "price": pr, "stock": am, "is_bought": False}, headers=HDR)
+                requests.post(f"{URL}/rest/v1/products", json={"name": nm, "price": pr, "currency": cur, "stock": am, "is_bought": False}, headers=HDR)
         requests.post(f"{URL}/rest/v1/history", json={"product_name": nm, "action_type": t(5), "amount": am, "reason": t(5)}, headers=HDR)
         in_dr.value = n_in.value = pr_in.value = st_in.value = ""
         msg(t(25))
@@ -258,6 +269,7 @@ def main(page: ft.Page):
         requests.post(f"{URL}/rest/v1/debtors", json={
             "name": dn_in.value.strip(),
             "amount": float(da_in.value or 0),
+            "currency": d_cur.value or "сом",
             "note": dnt_in.value.strip()
         }, headers=HDR)
         dn_in.value = da_in.value = dnt_in.value = ""
@@ -351,10 +363,10 @@ def main(page: ft.Page):
     ], alignment="spaceBetween"))
 
     t1 = ft.Column([ft.Row([lbls[0], ft.IconButton(ft.Icons.REFRESH, on_click=lambda _: load())], alignment="spaceBetween"), s_in, p_col], expand=True)
-    t2 = ft.Column([lbls[1], in_dr, n_in, pr_in, st_in, b1], spacing=10)
+    t2 = ft.Column([lbls[1], in_dr, n_in, ft.Row([pr_in, pr_cur], spacing=8), st_in, b1], spacing=10)
     t3 = ft.Column([ft.Row([lbls[2], ft.IconButton(ft.Icons.REFRESH, on_click=lambda _: load())], alignment="spaceBetween"), ws_in, s_col, ft.Container(padding=8, bgcolor="white", border_radius=10, content=ft.Column([sel_lbl, ft.Row([w_am, w_rs], spacing=8), ft.Row([bs, b2], spacing=8)], spacing=8))], expand=True, spacing=8)
     t4 = ft.Column([lbls[3], ft.Row([bn_in, bt_in]), b3, b_col], expand=True)
-    t5 = ft.Column([ft.Row([lbls[4], tot_debt], alignment="spaceBetween"), ft.Row([dn_in, da_in], spacing=8), dnt_in, bd, d_col], expand=True, spacing=8)
+    t5 = ft.Column([ft.Row([lbls[4], tot_debt], alignment="spaceBetween"), dn_in, ft.Row([da_in, d_cur], spacing=8), dnt_in, bd, d_col], expand=True, spacing=8)
     t6 = ft.Column([lbls[5], h_col], expand=True)
     tabs = [t1, t2, t3, t4, t5, t6]
     body = ft.Container(content=t3, expand=True)
